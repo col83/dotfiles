@@ -73,7 +73,7 @@ alias ..='cd ..'
 # Disable default greeting/noise
 unset MAILCHECK
 
-# Enhanced colorful prompt
+# Prompt
 __prompt_command() {
 
     local priv_symbol='$'
@@ -94,12 +94,15 @@ __prompt_command() {
     local path_color="$color_path"
 
     if [[ "$current_path" == "$HOME" ]]; then
+
         current_path='~'
         path_color="$color_home"
 
     elif [[ "$current_path" == "$HOME/"* ]]; then
+
         current_path="~/${current_path#"$HOME"/}"
         path_color="$color_home"
+
     fi
 
     [[ "$current_path" != "/" ]] && current_path+="/"
@@ -108,12 +111,14 @@ __prompt_command() {
     [[ $EUID -eq 0 ]] && user_color="$color_user_root"
 
     PS1="${user_color}${user}${color_reset}@${color_host}${host}${color_reset} ${path_color}${current_path}${color_reset} ${priv_symbol} "
+
 }
 
 PROMPT_COMMAND="__prompt_command"
 
 # $PATH listing
 lspath() {
+
     echo
     printf '%s\n' "$PATH" |
         tr ':' '\n' |
@@ -122,9 +127,11 @@ lspath() {
         done |
         sort -u
     echo
+
 }
 
 lspath() {
+
     local red='\033[31m'
     local yellow='\033[33m'
     local reset='\033[0m'
@@ -132,25 +139,33 @@ lspath() {
     declare -A paths
 
     while IFS= read -r path; do
+
         [[ -z "$path" ]] && continue
 
         if [[ -d "$path" ]]; then
             # Existing directory — resolve symlinks
             real=$(realpath -e -- "$path")
             paths["$real"]=ok
+
         else
+
             # Missing or invalid PATH entry
             paths["$path"]=missing
+
         fi
+
     done < <(printf '%s\n' "$PATH" | tr ':' '\n')
 
     echo
 
     for path in "${!paths[@]}"; do
+
         printf '%s\t%s\n' "${paths[$path]}" "$path"
+
     done |
         sort -k2 |
         while IFS=$'\t' read -r status path; do
+
             case "$status" in
                 ok)
                     printf '%s\n' "$path"
@@ -159,13 +174,16 @@ lspath() {
                     printf '%b%s%b\n' "$red" "$path" "$reset"
                     ;;
             esac
+
         done
 
     echo
+
+    declare -f lspath > /tmp/lspath
+
 }
 
-# PATH
-
+# $PATH
 OLD_PATH=${PATH}
 
 bash_add_path() {

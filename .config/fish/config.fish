@@ -4,18 +4,14 @@ if status is-interactive
 
     # Aliases
 
-    alias cls='clear; echo'
+    alias cls='printf "\033c"; echo'
 
     alias watch='watch -c -n 1 -p -t -x'
 
-    alias mnt='udisksctl mount -b'
-    alias umnt='udisksctl unmount -b'
-
-    # $PATH listing
-    function lspath
-        echo
-        echo $PATH | tr ' ' '\n' | sort | uniq
-        echo
+    # mount
+    if command -v udisksctl >/dev/null 2>&1
+        alias mnt='udisksctl mount -b'
+        alias umnt='udisksctl unmount -b'
     end
 
     # fastfetch
@@ -68,6 +64,8 @@ if status is-interactive
 
 end
 
+alias ..='cd ..'
+
 
 # Greeting
 # Disable default greeting/noise
@@ -117,7 +115,87 @@ function fish_prompt
         $priv_symbol ' '
 end
 
-# PATH
+# $PATH listing
+function lspath
+    echo
+    echo $PATH | tr ' ' '\n' | sort | uniq
+    echo
+end
+
+function lspath --description 'List PATH entries; red = missing'
+
+    set -l red (set_color red)
+    set -l reset (set_color normal)
+    set -l sep "\t"
+
+    set -l seen
+    set -l records
+
+    for entry in $PATH
+
+        if test -z "$entry"
+            continue
+        end
+
+        set -l key
+        set -l state
+
+        if test -d "$entry"
+
+            set key (realpath -e -- "$entry" 2>/dev/null)
+
+            if test -z "$key"
+                set key "$entry"
+            end
+
+            set state ok
+
+        else
+
+            set key "$entry"
+            set state missing
+
+        end
+
+        if not contains -- "$key" $seen
+            set -a seen "$key"
+            set -a records "$key$sep$state"
+        end
+
+    end
+
+    echo
+
+    if test (count $records) -gt 0
+
+        for record in (printf '%s\n' $records | sort)
+
+            set -l parts (string split -m1 "$sep" "$record")
+
+            if test (count $parts) -lt 2
+                continue
+            end
+
+            set -l entry $parts[1]
+            set -l state $parts[2]
+
+            if test "$state" = missing
+                printf '%s%s%s\n' "$red" "$entry" "$reset"
+            else
+                printf '%s\n' "$entry"
+            end
+
+        end
+
+    end
+
+    echo
+
+    functions -- lspath > /tmp/lspath
+
+end
+
+# $PATH
 
 set OLD_PATH $PATH
 
